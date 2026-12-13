@@ -1,8 +1,9 @@
 import { sseEvent } from "@better-rest/server";
 
-import { expire, nextDeadline, nextRound, wantsCard } from "../../shared/game/rules.ts";
+import { expire, isMember, nextDeadline, nextRound, wantsCard } from "../../shared/game/rules.ts";
 import { MAX_PLAYERS, type Game } from "../../shared/game/state.ts";
 import { view } from "../../shared/game/view.ts";
+import { playBotTurn } from "../bots/runner.ts";
 import { dealFrom } from "./deck.ts";
 import { act, GameNotFound, load, requirePlayer, subscribe, type Message } from "./store.ts";
 
@@ -41,7 +42,7 @@ export async function stream(code: string, me: string | null, signal: AbortSigna
   ends.addEventListener("abort", () => wake(), { once: true });
 
   const snapshot = (state: Game | null, version: number) =>
-    state && (me === null || state.players.some((p) => p.id === me))
+    state && (me === null || isMember(state, me))
       ? sseEvent({ game: view(state), me, now: Date.now(), version }, { id: String(version) })
       : null;
   const gone = () =>
@@ -51,6 +52,7 @@ export async function stream(code: string, me: string | null, signal: AbortSigna
     try {
       let { state, version } = first;
       let tried = 0;
+      playBotTurn(code, state);
       yield snapshot(state, version) ?? gone();
       while (!ends.aborted) {
         const message = inbox.shift();
@@ -87,6 +89,7 @@ export async function stream(code: string, me: string | null, signal: AbortSigna
           return;
         }
         state = next.state;
+        playBotTurn(code, state);
         yield event;
       }
     } finally {

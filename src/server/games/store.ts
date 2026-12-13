@@ -3,7 +3,7 @@ import { RedisClient } from "bun";
 import * as z from "zod";
 
 import { Rejected, rejections } from "../../shared/game/rejections.ts";
-import { createGame } from "../../shared/game/rules.ts";
+import { createGame, isMember } from "../../shared/game/rules.ts";
 import { anyCard } from "../../shared/game/settings.ts";
 import type { Game } from "../../shared/game/state.ts";
 import { countCards } from "./deck.ts";
@@ -111,8 +111,13 @@ export async function highlight(code: string, player: string, index: number | nu
 }
 
 export function requirePlayer(game: Game, playerId: string) {
-  if (!game.players.some((p) => p.id === playerId)) throw new NotInGame();
+  if (!isMember(game, playerId)) throw new NotInGame();
   return playerId;
+}
+
+/** True for the first caller with this key, so a bot's turn is played once however many streams see it. */
+export async function claim(key: string) {
+  return (await redis.send("SET", [key, "1", "NX", "EX", String(TTL_SECONDS)])) === "OK";
 }
 
 /** Null asks a listener to read the game again, because messages may have been lost. */

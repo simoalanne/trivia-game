@@ -54,7 +54,7 @@ export function standings<T>(game: Game<T>): Standing[] {
   return game.players.map((p) => ({
     ...p,
     host: p.id === game.host,
-    ready: game.phase !== "lobby" || game.ready.includes(p.id),
+    ready: game.phase !== "lobby" || Boolean(p.bot) || game.ready.includes(p.id),
     total: game.phase === "lobby" ? 0 : (game.totals[p.id] ?? 0),
     points: game.phase === "playing" ? (game.round.points[p.id] ?? 0) : 0,
     out: game.phase !== "lobby" && game.round.out.includes(p.id),

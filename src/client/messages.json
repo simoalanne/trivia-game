@@ -34,7 +34,8 @@
       "NOT_READY": "Everyone needs to be ready first.",
       "NO_CARDS": "There are no cards to play.",
       "NOT_YOUR_TURN": "It's not your turn.",
-      "TOKEN_TAKEN": "That one is already answered."
+      "TOKEN_TAKEN": "That one is already answered.",
+      "NOT_BETWEEN_ROUNDS": "Wait until this card is over."
     },
     "unreachable": "Couldn't reach the game. Try again.",
     "inviteCopied": "Invite link copied",
@@ -87,6 +88,9 @@
     "waitingForReady": "Waiting for everyone to get ready",
     "host": "Host",
     "kick": "Kick",
+    "addBot": "Add a bot",
+    "replaceWithBot": "Hand the seat to a bot",
+    "noTimerWithBots": "No turn timer while bots play",
     "bank": "Bank",
     "pass": "Pass",
     "backToStart": "Back to start",
@@ -164,7 +168,8 @@
       "NOT_READY": "Kaikkien täytyy ensin olla valmiina.",
       "NO_CARDS": "Pelattavia kortteja ei ole.",
       "NOT_YOUR_TURN": "Nyt ei ole sinun vuorosi.",
-      "TOKEN_TAKEN": "Siihen on jo vastattu."
+      "TOKEN_TAKEN": "Siihen on jo vastattu.",
+      "NOT_BETWEEN_ROUNDS": "Odota, että tämä kortti loppuu."
     },
     "unreachable": "Peliin ei saatu yhteyttä. Yritä uudelleen.",
     "inviteCopied": "Kutsulinkki kopioitu",
@@ -217,6 +222,9 @@
     "waitingForReady": "Odotetaan, että kaikki ovat valmiina",
     "host": "Isäntä",
     "kick": "Poista pelistä",
+    "addBot": "Lisää botti",
+    "replaceWithBot": "Anna paikka botille",
+    "noTimerWithBots": "Ei vuoroajastinta bottien pelatessa",
     "bank": "Talleta",
     "pass": "Ohita",
     "backToStart": "Takaisin alkuun",

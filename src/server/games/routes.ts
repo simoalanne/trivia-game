@@ -1,9 +1,11 @@
 import { type InferServerRequest } from "@better-rest/server";
 import * as z from "zod";
 
+import { persona } from "../../shared/bots.ts";
 import * as rules from "../../shared/game/rules.ts";
 import { deck, settings } from "../../shared/game/settings.ts";
 import { gameCode, playerName, type Game } from "../../shared/game/state.ts";
+import { BotsDisabled, personasOffered, requireBots } from "../bots/model.ts";
 import { base } from "../route.ts";
 import { countCards, dealFrom, deckOptions, pickCards } from "./deck.ts";
 import {
@@ -37,9 +39,7 @@ const clearedPlayerCookie = new Bun.Cookie(PLAYER_COOKIE, "", {
 async function seated(cookie: string | undefined) {
   const player = readPlayer(cookie);
   const row = player && (await load(player.code));
-  return row && player && row.state.players.some((p) => p.id === player.id)
-    ? { code: player.code }
-    : null;
+  return row && player && rules.isMember(row.state, player.id) ? { code: player.code } : null;
 }
 
 const visitor = base
@@ -172,6 +172,44 @@ export const gameRoutes = {
     .body(z.object({ index: z.int(), answer: z.string().trim().min(1).max(60) }))
     .handler((input) =>
       play(input, (g, me, now) => rules.answer(g, me, input.body.index, input.body.answer, now)),
+    ),
+  bots: base
+    .meta({ access: "public" })
+    .get("/bots")
+    .openAPI({
+      summary: "The bot personas a host can seat, or none when this server has no model for them",
+    })
+    .handler(() => personasOffered()),
+  addBot: game
+    .post("/bots")
+    .body(z.object({ persona }))
+    .error(BotsDisabled)
+    .openAPI({ summary: "Host only, in the lobby: seat a bot with the given persona" })
+    .handler((input) =>
+      play(input, (g, me) => {
+        requireBots();
+        return rules.addBot(g, me, crypto.randomUUID(), input.body.persona);
+      }),
+    ),
+  replace: game
+    .post("/replace")
+    .body(z.object({ player: z.string(), persona }))
+    .error(BotsDisabled)
+    .openAPI({
+      summary:
+        "Host only, between cards: hand a person's seat, the host's own included, to a bot that keeps their score. A host who hands over their own seat stays host, watching",
+    })
+    .handler((input) =>
+      play(input, (g, me) => {
+        requireBots();
+        return rules.replaceWithBot(
+          g,
+          me,
+          input.body.player,
+          crypto.randomUUID(),
+          input.body.persona,
+        );
+      }),
     ),
   kick: game
     .post("/kick")

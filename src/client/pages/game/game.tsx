@@ -119,6 +119,7 @@ export function GamePage({
 
   const seated = standings(game);
   const meP = seated.find((p) => p.id === me);
+  const hosting = game.host === me;
   const turnPlayer = seated.find((p) => p.id === playing?.turn) ?? null;
   const lobby = game.phase === "lobby";
   const finished = game.phase === "finished";
@@ -141,7 +142,7 @@ export function GamePage({
 
   const status = game.phase !== "lobby" && (
     <div className="flex gap-2.5 @max-[520px]:order-1 @max-[520px]:basis-full @max-[520px]:border-b @max-[520px]:border-line @max-[520px]:pb-2.5">
-      <SettingsButton game={game} isHost={meP?.host ?? false} actions={actions} className="pill">
+      <SettingsButton game={game} isHost={hosting} actions={actions} className="pill">
         <SlidersHorizontalIcon />
       </SettingsButton>
       <span className="pill tabular-nums" title={t.rounds}>
@@ -159,8 +160,8 @@ export function GamePage({
 
   const centre =
     game.phase === "lobby" ? (
-      meP ? (
-        <LobbyControls game={game} me={meP} actions={actions} />
+      meP || hosting ? (
+        <LobbyControls game={game} me={meP} isHost={hosting} actions={actions} />
       ) : (
         <EyeIcon size={28} className="text-ink/40" aria-label={t.watching} />
       )
@@ -192,7 +193,7 @@ export function GamePage({
         path={`/g/${code}${watching ? "/watch" : ""}`}
         start={
           <>
-            {watching && (
+            {(watching || !meP) && (
               <span className="pill" title={t.watching}>
                 <EyeIcon />
               </span>
@@ -232,6 +233,8 @@ export function GamePage({
               offset={offset}
               potRef={(id) => anchors.ref(`pot:${id}`)}
               onKick={actions.kick}
+              onAddBot={actions.addBot}
+              onReplace={actions.replace}
             />
           }
           onKeyDown={onHandKey}

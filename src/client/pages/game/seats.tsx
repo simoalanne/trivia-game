@@ -1,13 +1,56 @@
-import { CheckIcon, CrownIcon, UserXIcon } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { BotIcon, CheckIcon, CrownIcon, PlusIcon, UserXIcon } from "lucide-react";
 import type { CSSProperties, Ref } from "react";
 
+import { personas, type PersonaId } from "../../../shared/bots.ts";
+import { MAX_PLAYERS } from "../../../shared/game/state.ts";
 import { standings, type GameView } from "../../../shared/game/view.ts";
-import { Pawn, seatColor } from "../../components/pawn.tsx";
+import { queries } from "../../api.ts";
+import { Pawn, PersonaIcon, seatColor } from "../../components/pawn.tsx";
 import { useMessages } from "../../messages.ts";
 import { Countdown } from "./countdown.tsx";
 import { Stake } from "./stake.tsx";
 
 import styles from "./seats.module.css";
+
+const menuClass =
+  "inset-auto m-0 mt-2 rounded-2xl bg-board p-1 text-ink shadow-lg [position-area:bottom]";
+
+const itemClass =
+  "flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-semibold hover:bg-ink/10 focus-visible:bg-ink/10";
+
+/** A row of personas to pick from, closing the menu it sits in. */
+function PersonaPicker({
+  menu,
+  label,
+  offered,
+  onPick,
+}: {
+  menu: string;
+  label: string;
+  offered: PersonaId[];
+  onPick: (persona: PersonaId) => void;
+}) {
+  return (
+    <fieldset aria-label={label} className="flex items-center gap-0.5 px-1">
+      <BotIcon size={16} className="mr-1 text-ink/50" />
+      {offered.map((persona) => (
+        <button
+          key={persona}
+          type="button"
+          popoverTarget={menu}
+          popoverTargetAction="hide"
+          title={personas[persona].name}
+          aria-label={`${label}: ${personas[persona].name}`}
+          onClick={() => onPick(persona)}
+          className={itemClass}
+        >
+          <PersonaIcon persona={persona} size={16} />
+        </button>
+      ))}
+    </fieldset>
+  );
+}
 
 const pillClass =
   "flex items-center gap-2 rounded-full border border-line bg-table-deep/60 py-1 pr-3 pl-1 text-sm font-semibold transition-[border-color] duration-300 group-data-active:border-(--seat) max-[720px]:pr-2.5";
@@ -18,16 +61,23 @@ export function Seats({
   offset,
   potRef,
   onKick,
+  onAddBot,
+  onReplace,
 }: {
   game: GameView;
   me: string;
   offset: number;
   potRef: (id: string) => Ref<HTMLSpanElement>;
   onKick: (id: string) => void;
+  onAddBot: (persona: PersonaId) => void;
+  onReplace: (id: string, persona: PersonaId) => void;
 }) {
   const t = useMessages();
+  const offered =
+    useQuery(queries.games.bots.queryOptions({ select: (response) => response.body })).data ?? [];
   const hosting = game.host === me;
   const lobby = game.phase === "lobby";
+  const betweenRounds = lobby || game.phase === "roundOver";
   const turn = game.phase === "playing" ? game.turn : null;
   const clock = game.phase === "playing" ? game.clock : null;
   const ring = clock ? (
@@ -44,6 +94,8 @@ export function Seats({
   return (
     <div className="flex flex-wrap justify-center gap-x-6.5 gap-y-3.5 px-4 max-[720px]:gap-3">
       {standings(game).map((p) => {
+        const menu = `seat-${p.id}`;
+        const replaceable = hosting && betweenRounds && !p.bot && offered.length > 0;
         const pill = (
           <>
             <Pawn player={p}>
@@ -87,33 +139,43 @@ export function Seats({
                 ))}
               </span>
             )}
-            {hosting && p.id !== me ? (
+            {hosting && (p.id !== me || replaceable) ? (
               <>
                 <button
                   type="button"
-                  popoverTarget={`kick-${p.id}`}
+                  popoverTarget={menu}
                   aria-label={p.name}
                   className={`${pillClass} cursor-pointer hover:border-ink/40`}
-                  style={{ anchorName: `--kick-${p.id}` } as CSSProperties}
+                  style={{ anchorName: `--${menu}` } as CSSProperties}
                 >
                   {pill}
                 </button>
                 <div
-                  id={`kick-${p.id}`}
+                  id={menu}
                   popover="auto"
-                  className="inset-auto m-0 mt-2 rounded-2xl bg-board p-1 text-ink shadow-lg [position-area:bottom]"
-                  style={{ positionAnchor: `--kick-${p.id}` } as CSSProperties}
+                  className={menuClass}
+                  style={{ positionAnchor: `--${menu}` } as CSSProperties}
                 >
-                  <button
-                    type="button"
-                    popoverTarget={`kick-${p.id}`}
-                    popoverTargetAction="hide"
-                    onClick={() => onKick(p.id)}
-                    className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-wrong hover:bg-ink/10 focus-visible:bg-ink/10"
-                  >
-                    <UserXIcon size={16} />
-                    {t.kick}
-                  </button>
+                  {replaceable && (
+                    <PersonaPicker
+                      menu={menu}
+                      label={t.replaceWithBot}
+                      offered={offered}
+                      onPick={(persona) => onReplace(p.id, persona)}
+                    />
+                  )}
+                  {p.id !== me && (
+                    <button
+                      type="button"
+                      popoverTarget={menu}
+                      popoverTargetAction="hide"
+                      onClick={() => onKick(p.id)}
+                      className={`${itemClass} text-wrong`}
+                    >
+                      <UserXIcon size={16} />
+                      {t.kick}
+                    </button>
+                  )}
                 </div>
               </>
             ) : (
@@ -122,6 +184,30 @@ export function Seats({
           </div>
         );
       })}
+      {hosting && lobby && offered.length > 0 && game.players.length < MAX_PLAYERS && (
+        <div className="grid">
+          <button
+            type="button"
+            popoverTarget="add-bot"
+            aria-label={t.addBot}
+            className={`${pillClass} cursor-pointer border-dashed pr-1 hover:border-ink/40`}
+            style={{ anchorName: "--add-bot" } as CSSProperties}
+          >
+            <span className="grid size-7.5 place-items-center rounded-full text-muted">
+              <PlusIcon size={14} />
+            </span>
+            <BotIcon size={16} className="mr-2 text-muted" />
+          </button>
+          <div
+            id="add-bot"
+            popover="auto"
+            className={menuClass}
+            style={{ positionAnchor: "--add-bot" } as CSSProperties}
+          >
+            <PersonaPicker menu="add-bot" label={t.addBot} offered={offered} onPick={onAddBot} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

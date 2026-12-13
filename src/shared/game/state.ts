@@ -1,6 +1,8 @@
 import * as z from "zod";
 
+import type { PersonaId } from "../bots.ts";
 import type { Media } from "../cards.ts";
+import type { Locale } from "../locales.ts";
 import type { Deck, Settings } from "./settings.ts";
 
 export const MAX_PLAYERS = 4;
@@ -13,7 +15,7 @@ export const gameCode = z
   .toUpperCase()
   .regex(/^[A-Z0-9]{6}$/);
 
-export type Player = { id: string; name: string; seat: number };
+export type Player = { id: string; name: string; seat: number; bot?: PersonaId };
 
 export type Outcome = { result: "right" | "wrong"; by: string } | { result: "missed" } | null;
 
@@ -28,6 +30,7 @@ export type Token = {
 export type Round<T = Token> = {
   cardId: number;
   prompt: string;
+  language: Locale;
   choices: string[] | null;
   dropExhausted: boolean;
   tokens: T[];
@@ -40,6 +43,7 @@ export type Clock = { startedAt: number; endsAt: number } | null;
 type Table = {
   code: string;
   players: Player[];
+  /** Usually seated, but a host who handed their seat to a bot stays host while watching. */
   host: string;
   settings: Settings;
   deck: Deck;

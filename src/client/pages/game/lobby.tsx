@@ -9,10 +9,13 @@ import type { GameActions } from "./use-game-actions.ts";
 export function LobbyControls({
   game,
   me,
+  isHost,
   actions,
 }: {
   game: Lobby;
-  me: Standing;
+  /** Missing for a host who handed their seat to a bot. */
+  me: Standing | undefined;
+  isHost: boolean;
   actions: GameActions;
 }) {
   const t = useMessages();
@@ -21,21 +24,23 @@ export function LobbyControls({
   const host = seated.find((p) => p.host);
   return (
     <>
-      <SettingsButton game={game} isHost={me.host} actions={actions} className="pill h-11 px-3.5">
+      <SettingsButton game={game} isHost={isHost} actions={actions} className="pill h-11 px-3.5">
         <SlidersHorizontalIcon />
       </SettingsButton>
-      <button
-        type="button"
-        className="group inline-flex items-center gap-2.25 rounded-full border border-ink/20 py-2.25 pr-4 pl-2.5 font-bold aria-pressed:border-right"
-        aria-pressed={me.ready}
-        onClick={() => actions.setReady(!me.ready)}
-      >
-        <span className="grid size-5 place-items-center rounded-full border-[1.5px] border-muted text-white [transition:0.15s] group-aria-pressed:border-right group-aria-pressed:bg-right [&_svg]:opacity-0 group-aria-pressed:[&_svg]:opacity-100">
-          <CheckIcon size={12} strokeWidth={3} />
-        </span>
-        {t.ready}
-      </button>
-      {me.host ? (
+      {me && (
+        <button
+          type="button"
+          className="group inline-flex items-center gap-2.25 rounded-full border border-ink/20 py-2.25 pr-4 pl-2.5 font-bold aria-pressed:border-right"
+          aria-pressed={me.ready}
+          onClick={() => actions.setReady(!me.ready)}
+        >
+          <span className="grid size-5 place-items-center rounded-full border-[1.5px] border-muted text-white [transition:0.15s] group-aria-pressed:border-right group-aria-pressed:bg-right [&_svg]:opacity-0 group-aria-pressed:[&_svg]:opacity-100">
+            <CheckIcon size={12} strokeWidth={3} />
+          </span>
+          {t.ready}
+        </button>
+      )}
+      {isHost ? (
         game.matching ? (
           <button
             type="button"
