@@ -17,7 +17,7 @@ Players mostly pick answers from a list, but a typed answer must contain the who
 - **Same shape for every answer.** All surnames, all countries, all single words. In pick mode, the answer that looks different is guessed by elimination.
 - **Disambiguate in the entry, without hinting:** "Titanic (1997)", "Rumours (Fleetwood Mac)", and do it the same way on every entry.
 - **Distractors from the same shelf.** Victorian novels not by Dickens; non-NATO countries in Europe.
-- **Playable by a typical group.** Most entries should be ones players half-know and can argue towards. A card only specialists can answer gets skipped, as does one everyone finds trivial.
+- **Playable by a typical group.** Most entries should be ones players half-know and can argue towards. A card only specialists can answer gets skipped, as does one everyone finds trivial. Pitch entries to the group's baseline for the topic: on mainstream topics go past the famous core, on niche topics the famous core is already enough.
 - **Difficulty describes the whole card.** Mix a few easy entries with a few hard ones, but don't pad a HARD card with entries that have only one possible answer ("Human on the Moon" → United States).
 - **Tags.** The first tag is an existing main topic (look them up with `cards_query`); file a subject under the same topic every time.
 - **Language.** Write Finnish cards natively, with Finnish names, rather than translating English ones.
@@ -78,6 +78,6 @@ Use an image or sound as the entry only when seeing or hearing it is the questio
 ## When to use the MCP tools
 
 - `cards_query` before writing: skip subjects that already have a card unless you take a clearly different angle, and reuse the existing tags. Use it also to check a set of cards, such as answers repeated across cards or topics a language lacks.
-- `wikidata_sparql` to check a fact you aren't sure of, to get a complete candidate set to pick from, or to find the usual name in the card's language. Don't use it to restate what you already know. When it lists several values or disagrees with mainstream references, pick other entries.
-- `commons_*` only for media entries. Check that the file shows the subject.
+- Web search to check a fact you aren't sure of, against the source that owns it: the record keeper, official body, publisher or rights holder. Wikipedia and other encyclopedias only point to that source. Don't search to restate what you already know. When sources disagree, pick other entries.
+- `wikidata_sparql` and `commons_*` only for media entries: finding subjects that have an image or sound, and the file itself. Check that the file shows the subject.
 - Write cards from good references, review each against this file, then create them a few at a time in one collection per session. Don't edit or delete cards you didn't write unless asked.
