@@ -48,7 +48,8 @@ const toRound = (
   cardId: id,
   prompt: content.prompt,
   choices: roundChoices(content, openPlay),
-  removeUsed: content.kind === "ORDER",
+  // With 2-4 shared choices, dropping one would give away the rest.
+  dropExhausted: content.kind !== "CHOICES",
   tokens: shuffle(content.entries).map(({ text, media, answer, note }) => ({
     text,
     media,

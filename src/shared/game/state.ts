@@ -29,7 +29,7 @@ export type Round<T = Token> = {
   cardId: number;
   prompt: string;
   choices: string[] | null;
-  removeUsed: boolean;
+  dropExhausted: boolean;
   tokens: T[];
   points: Record<string, number>;
   out: string[];

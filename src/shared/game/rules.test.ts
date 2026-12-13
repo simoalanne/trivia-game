@@ -362,4 +362,25 @@ describe("rounds", () => {
     const after = reply(game, "ann", "2", "3", 1);
     expect((view(after) as Playing).round.choices).toEqual(["1", "3"]);
   });
+
+  test("open cards keep an answer to pick until no entry still needs it", () => {
+    const card = content(3, { entries: entries(["Sweden", "Sweden", "Finland"]) });
+    const game = start(
+      ready(lobby("ann")),
+      "ann",
+      { queue: [1], card: { id: 1, content: card } },
+      0,
+    );
+    const choices = (g: Game) => (view(g) as Playing).round.choices;
+    const [first = -1, second = -1] = (game as Playing).round.tokens.flatMap((t, i) =>
+      t.answer === "Sweden" ? [i] : [],
+    );
+
+    const finland = reply(game, "ann", "Finland", "Finland", 1);
+    expect(choices(finland)).toEqual(["Sweden"]);
+    const oneSwede = answer(finland, "ann", first, "Sweden", 1);
+    expect(choices(oneSwede)).toEqual(["Sweden"]);
+    const bothSwedes = answer(oneSwede, "ann", second, "Sweden", 1);
+    expect(choices(bothSwedes)).toEqual([]);
+  });
 });

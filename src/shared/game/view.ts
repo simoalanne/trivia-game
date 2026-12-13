@@ -28,14 +28,14 @@ export function view(game: Game): GameView {
   if (game.phase === "lobby") return game;
   const { round } = game;
   const reveal = game.phase !== "playing";
-  const taken = new Set(
-    round.removeUsed ? round.tokens.filter((t) => t.outcome).map((t) => t.answer) : [],
-  );
+  const needed = new Set(round.tokens.filter((t) => !t.outcome).map((t) => t.answer));
   return {
     ...game,
     round: {
       ...round,
-      choices: round.choices?.filter((choice) => !taken.has(choice)) ?? null,
+      choices: round.dropExhausted
+        ? (round.choices?.filter((choice) => needed.has(choice)) ?? null)
+        : round.choices,
       tokens: round.tokens.map((token) => hide(token, reveal)),
     },
   };
