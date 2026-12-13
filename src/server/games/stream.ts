@@ -1,7 +1,7 @@
 import { sseEvent } from "@better-rest/server";
 
 import { expire, nextDeadline, nextRound, wantsCard } from "../../shared/game/rules.ts";
-import type { Game } from "../../shared/game/state.ts";
+import { MAX_PLAYERS, type Game } from "../../shared/game/state.ts";
 import { view } from "../../shared/game/view.ts";
 import { dealFrom } from "./deck.ts";
 import { act, GameNotFound, load, requirePlayer, subscribe, type Message } from "./store.ts";
@@ -16,10 +16,10 @@ const tick = (code: string) =>
   );
 
 /**
- * The game as `me` sees it: a snapshot now and after every change, plus highlights.
- * Throws before streaming if the game is gone or `me` isn't in it.
+ * The game as `me` sees it, or as an onlooker does when `me` is null: a snapshot now and after
+ * every change, plus highlights. Throws before streaming if the game is gone or `me` isn't in it.
  */
-export async function stream(code: string, me: string, signal: AbortSignal) {
+export async function stream(code: string, me: string | null, signal: AbortSignal) {
   const inbox: (Message | null)[] = [];
   let wake = () => {};
   // Subscribed before the first read, so no change can slip in between.
@@ -31,7 +31,7 @@ export async function stream(code: string, me: string, signal: AbortSignal) {
   try {
     first = await load(code);
     if (!first) throw new GameNotFound();
-    requirePlayer(first.state, me);
+    if (me !== null) requirePlayer(first.state, me);
   } catch (error) {
     unsubscribe();
     throw error;
@@ -41,7 +41,7 @@ export async function stream(code: string, me: string, signal: AbortSignal) {
   ends.addEventListener("abort", () => wake(), { once: true });
 
   const snapshot = (state: Game | null, version: number) =>
-    state?.players.some((p) => p.id === me)
+    state && (me === null || state.players.some((p) => p.id === me))
       ? sseEvent({ game: view(state), me, now: Date.now(), version }, { id: String(version) })
       : null;
   const gone = () =>
@@ -57,9 +57,10 @@ export async function stream(code: string, me: string, signal: AbortSignal) {
         if (message === undefined) {
           // Every stream applies a passed deadline, one seat after another, so usually the first
           // does and the rest see its change arrive first. A server whose clock is behind changes
-          // nothing, so try again a second later.
+          // nothing, so try again a second later. Onlookers go after every seat, but they still go:
+          // they may be all that keeps a game moving.
           const deadline = nextDeadline(state);
-          const seat = state.players.find((p) => p.id === me)?.seat ?? 0;
+          const seat = state.players.find((p) => p.id === me)?.seat ?? MAX_PLAYERS;
           const due = deadline === null ? null : Math.max(deadline + 50 + seat * 300, tried + 1000);
           let timer: ReturnType<typeof setTimeout> | undefined;
           await new Promise<void>((resolve) => {

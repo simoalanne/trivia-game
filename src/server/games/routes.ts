@@ -111,6 +111,16 @@ export const gameRoutes = {
     .get("/deck-options")
     .openAPI({ summary: "What the cards can be filtered by, and the collections" })
     .handler(() => deckOptions()),
+  watch: base
+    .meta({ access: "public" })
+    .get("/games/:code/watch")
+    .params(z.object({ code: gameCode }))
+    .error(GameNotFound)
+    .openAPI({
+      summary:
+        "Stream a game as an onlooker sees it, without a seat: the same view players get, a snapshot now and after every change. Needs no cookie and allows no actions",
+    })
+    .handler(({ params, signal }) => stream(params.code, null, signal)),
   leave: game.post("/leave").handler(async ({ params, context, respond }) => {
     await act(params.code, (g, now) => rules.leave(g, context.player, now)).catch(() => {});
     return respond(null, { cookies: [clearedPlayerCookie] });

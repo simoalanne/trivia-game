@@ -8,13 +8,14 @@ import { LocaleContext } from "./messages.ts";
 import { GamePage } from "./pages/game/game.tsx";
 import { Home, Landing } from "./pages/landing/landing.tsx";
 
-const [, locale, segment, rawCode] = location.pathname.split("/");
+const [, locale, segment, rawCode, mode] = location.pathname.split("/");
+const watching = mode === "watch";
 const parsed = segment === "g" && rawCode ? gameCode.safeParse(rawCode) : null;
 
 function Game({ code }: { code: string }) {
   const [invite, setInvite] = useState(false);
   if (invite) return <Landing invite={code} />;
-  return <GamePage code={code} onInvite={() => setInvite(true)} />;
+  return <GamePage code={code} watching={watching} onInvite={() => setInvite(true)} />;
 }
 
 if (!isLocale(locale)) {
@@ -25,7 +26,9 @@ if (!isLocale(locale)) {
   const code = parsed?.data ?? null;
   document.documentElement.lang = locale;
   document.cookie = localeCookieHeader(locale);
-  if (code && code !== rawCode) history.replaceState(null, "", `/${locale}/g/${code}`);
+  if (code && code !== rawCode) {
+    history.replaceState(null, "", `/${locale}/g/${code}${watching ? "/watch" : ""}`);
+  }
 
   createRoot(document.getElementById("app") as HTMLElement).render(
     <LocaleContext value={locale}>

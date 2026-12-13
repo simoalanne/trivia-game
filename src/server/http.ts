@@ -45,8 +45,11 @@ function pageRoutes(page: HTMLBundle | Response) {
     "/": (request: Request) => preference(request),
     "/g/:code": (request: Bun.BunRequest<"/g/:code">) =>
       preference(request, `/g/${request.params.code}`),
+    "/g/:code/watch": (request: Bun.BunRequest<"/g/:code/watch">) =>
+      preference(request, `/g/${request.params.code}/watch`),
     "/:locale": page,
     "/:locale/g/:code": page,
+    "/:locale/g/:code/watch": page,
   };
 }
 
