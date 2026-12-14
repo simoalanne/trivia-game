@@ -5,7 +5,6 @@ import * as rules from "../../shared/game/rules.ts";
 import type { Game, Playing } from "../../shared/game/state.ts";
 import { standings, type VisibleToken } from "../../shared/game/view.ts";
 import { ActionRejected } from "../games/store.ts";
-import { languageNames } from "./prompt.ts";
 
 export type Effects = {
   /** Applies the bot's move, unless the turn has moved on. */
@@ -14,11 +13,10 @@ export type Effects = {
   activity: (step: string, confidence?: number) => Promise<unknown>;
 };
 
-const label = (token: VisibleToken) => token.text ?? `[${token.media?.kind.toLowerCase()}]`;
-
 /**
  * The tools for one bot turn. They see only what every player sees (`GameView`'s tokens), never
- * the game itself, so no tool can hand the model an answer that isn't revealed yet.
+ * the game itself, so no tool can hand the model an answer that isn't revealed yet. The card
+ * itself comes in the turn's prompt.
  */
 export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects) {
   const { round } = game;
@@ -46,27 +44,10 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
     }
   };
 
-  const readCard = toolDefinition({
-    name: "read_card",
-    description:
-      "The question, its language, the choices to answer with (null means type the answer), the open entries to answer, and the entries answered so far with their answers",
-  }).server(() => {
-    step("read_card");
-    return {
-      question: round.prompt,
-      language: languageNames[round.language],
-      choices: round.choices,
-      open: open.map((index) => ({ index, entry: label(round.tokens[index] as VisibleToken) })),
-      answered: round.tokens.flatMap((t, index) =>
-        t.outcome && t.answer !== null ? [{ index, entry: label(t), answer: t.answer }] : [],
-      ),
-    };
-  });
-
   const checkScores = toolDefinition({
     name: "check_scores",
     description:
-      "Your round points and total, the other players' too, who has banked, and how far the match has to go",
+      "Your round points and total, the other players' too, who has banked, and the score to win",
   }).server(() => {
     step("check_scores");
     const seated = standings(game);
@@ -76,8 +57,6 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
       others: seated
         .filter((p) => p.id !== me)
         .map((p) => ({ name: p.name, roundPoints: p.points, total: p.total, banked: p.out })),
-      entriesLeft: open.length,
-      card: `${game.roundNumber} of ${game.queue.length}`,
       scoreToWin: game.settings.targetScore || null,
     };
   });
@@ -114,7 +93,7 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
   });
 
   return {
-    tools: [readCard, checkScores, answer, bank],
+    tools: [checkScores, answer, bank],
     moved: () => moved,
     steps,
   };

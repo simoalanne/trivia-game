@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  BookOpenIcon,
   BotIcon,
   CheckIcon,
   CrownIcon,
@@ -65,7 +64,6 @@ function PersonaPicker({
 
 const stepIcons: Record<string, LucideIcon> = {
   thinking: EllipsisIcon,
-  read_card: BookOpenIcon,
   check_scores: TrophyIcon,
 };
 

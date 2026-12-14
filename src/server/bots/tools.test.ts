@@ -4,6 +4,7 @@ import type { CardContent } from "../../shared/cards.ts";
 import { answer, createGame, setReady, setSettings, start } from "../../shared/game/rules.ts";
 import type { Game, Playing } from "../../shared/game/state.ts";
 import { view, type VisibleToken } from "../../shared/game/view.ts";
+import { turn } from "./prompt.ts";
 import { buildTools } from "./tools.ts";
 
 const card = {
@@ -48,10 +49,12 @@ const run = (tool: { execute?: unknown }) =>
 
 describe("bot tools", () => {
   test("tell the model nothing a player can't see: no unanswered answer or image description", async () => {
-    const { tools } = toolsFor(table("TYPE"));
-    const said = JSON.stringify(await Promise.all(tools.slice(0, 2).map(run)));
-    expect(said).toContain("Oslo");
-    expect(said).toContain("Finnish");
+    const game = table("TYPE");
+    const seen = view(game) as Playing<VisibleToken>;
+    const scores = toolsFor(game).tools.find((t) => t.name === "check_scores");
+    const said = turn(seen, "ann") + JSON.stringify(await run(scores ?? {}));
+    expect(said).toContain("Capitals");
+    expect(said).toContain("= Oslo");
     for (const hidden of ["Tukholma", "Helsinki", "Cathedral"]) expect(said).not.toContain(hidden);
   });
 

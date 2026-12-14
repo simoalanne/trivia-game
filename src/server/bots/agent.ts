@@ -52,7 +52,7 @@ export async function playTurn(
     persona.style,
     seen.round.choices ? null : seen.round.language,
   );
-  const userPrompt = turn(game.roundNumber, game.queue.length, game.round.points[bot.id] ?? 0);
+  const userPrompt = turn(seen, bot.id);
   // Streamed, so a run that fails partway still leaves what the model thought until then.
   const chunks: StreamChunk[] = [];
   let failure: unknown = null;
