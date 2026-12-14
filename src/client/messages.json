@@ -35,7 +35,8 @@
       "NO_CARDS": "There are no cards to play.",
       "NOT_YOUR_TURN": "It's not your turn.",
       "TOKEN_TAKEN": "That one is already answered.",
-      "NOT_BETWEEN_ROUNDS": "Wait until this card is over."
+      "NOT_BETWEEN_ROUNDS": "Wait until this card is over.",
+      "NO_PLAYERS": "Someone needs a seat first."
     },
     "unreachable": "Couldn't reach the game. Try again.",
     "inviteCopied": "Invite link copied",
@@ -169,7 +170,8 @@
       "NO_CARDS": "Pelattavia kortteja ei ole.",
       "NOT_YOUR_TURN": "Nyt ei ole sinun vuorosi.",
       "TOKEN_TAKEN": "Siihen on jo vastattu.",
-      "NOT_BETWEEN_ROUNDS": "Odota, että tämä kortti loppuu."
+      "NOT_BETWEEN_ROUNDS": "Odota, että tämä kortti loppuu.",
+      "NO_PLAYERS": "Jonkun täytyy ensin istua pöytään."
     },
     "unreachable": "Peliin ei saatu yhteyttä. Yritä uudelleen.",
     "inviteCopied": "Kutsulinkki kopioitu",

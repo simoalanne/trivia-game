@@ -211,6 +211,14 @@ export const gameRoutes = {
         );
       }),
     ),
+  watching: game
+    .post("/watching")
+    .body(z.object({ watching: z.boolean() }))
+    .openAPI({
+      summary:
+        "Host only, in the lobby: get up from your seat to watch, staying host, or sit back down under the same name. A host can start a game they only watch",
+    })
+    .handler((input) => play(input, (g, me) => rules.setWatching(g, me, input.body.watching))),
   kick: game
     .post("/kick")
     .body(z.object({ player: z.string() }))

@@ -140,7 +140,9 @@ export function Seats({
     <div className="flex flex-wrap justify-center gap-x-6.5 gap-y-3.5 px-4 max-[720px]:gap-3">
       {standings(game).map((p) => {
         const menu = `seat-${p.id}`;
-        const replaceable = hosting && betweenRounds && !p.bot && offered.length > 0;
+        // In the lobby the host watches with the eye toggle instead, and seats bots with the add button.
+        const replaceable =
+          hosting && betweenRounds && !p.bot && !(lobby && p.id === me) && offered.length > 0;
         const pill = (
           <>
             <Pawn player={p}>

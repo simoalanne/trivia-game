@@ -16,6 +16,7 @@ import {
   setDeck,
   setReady,
   setSettings,
+  setWatching,
   start,
   wantsCard,
   type Deal,
@@ -104,6 +105,28 @@ describe("lobby", () => {
     const game = join(playing(), "cid", "cid") as Playing;
     expect(game.round.out).toEqual(["cid"]);
     expect(standings(game).find((p) => p.id === "cid")?.out).toBe(true);
+  });
+
+  test("the host watches from the lobby and sits back down under the same name", () => {
+    const game = setWatching(setReady(lobby("ann", "ben"), "ann", true), "ann", true);
+    expect(game.host).toBe("ann");
+    expect(game.players.map((p) => p.id)).toEqual(["ben"]);
+    rejects(() => setWatching(game, "ben", true), "HOST_ONLY");
+    const back = setWatching(game, "ann", false);
+    expect(back.players.map((p) => [p.name, p.seat])).toEqual([
+      ["ben", 1],
+      ["ann", 0],
+    ]);
+    expect(standings(back).find((p) => p.id === "ann")?.ready).toBe(false);
+    rejects(() => setWatching(playing(), "ann", true), "NOT_IN_LOBBY");
+  });
+
+  test("a watching host can start once someone has a seat", () => {
+    const alone = setWatching(lobby("ann"), "ann", true);
+    rejects(() => start(alone, "ann", deal(), 0), "NO_PLAYERS");
+    const started = start(addBot(alone, "ann", "bot", "steady"), "ann", deal(), 0) as Playing;
+    expect(started.turn).toBe("bot");
+    expect("hostName" in started).toBe(false);
   });
 
   test("changes never mutate the game they start from", () => {

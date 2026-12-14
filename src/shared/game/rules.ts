@@ -156,8 +156,10 @@ export function replaceWithBot(
   const others = game.players.filter((p) => p.id !== target);
   const bot = { id: botId, name: botName(others, persona), seat: seat.seat, bot: persona };
   const players = game.players.map((p) => (p.id === target ? bot : p));
-  if (game.phase === "lobby")
-    return { ...game, players, ready: game.ready.filter((r) => r !== target) };
+  if (game.phase === "lobby") {
+    const ready = game.ready.filter((r) => r !== target);
+    return { ...game, players, ready, hostName: target === game.host ? seat.name : game.hostName };
+  }
   const rekey = (record: Record<string, number>) =>
     Object.fromEntries(Object.entries(record).map(([k, v]) => [k === target ? botId : k, v]));
   const tokens = game.round.tokens.map((t) =>
@@ -168,6 +170,22 @@ export function replaceWithBot(
   const out = game.round.out.map((o) => (o === target ? botId : o));
   const round = { ...game.round, tokens, out, points: rekey(game.round.points) };
   return { ...game, players, totals: rekey(game.totals), round };
+}
+
+/** The host gets up to watch from the lobby, or sits back down in a free seat. */
+export function setWatching(game: Game, id: string, watching: boolean): Game {
+  requireHost(game, id);
+  if (game.phase !== "lobby") throw new Rejected("NOT_IN_LOBBY");
+  const seat = game.players.find((p) => p.id === id);
+  if (watching) {
+    if (!seat) return game;
+    const players = game.players.filter((p) => p.id !== id);
+    const ready = game.ready.filter((r) => r !== id);
+    return { ...game, players, ready, hostName: seat.name };
+  }
+  if (seat || !game.hostName) return game;
+  const { hostName, ...rest } = game;
+  return join(rest, id, hostName);
 }
 
 export function setReady<T>(game: Game<T>, id: string, ready: boolean): Game<T> {
@@ -193,11 +211,12 @@ export function setDeck<T>(game: Game<T>, id: string, deck: Deck, matching: numb
 export function start(game: Game, id: string, deal: Deal, now: number): Game {
   requireHost(game, id);
   if (game.phase !== "lobby") throw new Rejected("NOT_IN_LOBBY");
+  if (!game.players.length) throw new Rejected("NO_PLAYERS");
   if (!game.players.every((p) => p.bot || game.ready.includes(p.id))) {
     throw new Rejected("NOT_READY");
   }
   if (!deal.card) throw new Rejected("NO_CARDS");
-  const { phase, ready, matching, ...table } = game;
+  const { phase, ready, matching, hostName, ...table } = game;
   return {
     ...table,
     phase: "playing",

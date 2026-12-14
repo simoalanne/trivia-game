@@ -60,6 +60,7 @@ export function useGameActions(
   const kick = useMutation(queries.games.kick.mutationOptions({ onError }));
   const addBot = useMutation(queries.games.addBot.mutationOptions({ onError }));
   const replace = useMutation(queries.games.replace.mutationOptions({ onError }));
+  const watching = useMutation(queries.games.watching.mutationOptions({ onError }));
 
   // Losing a highlight is harmless: the next one or the next change replaces it.
   const open = (index: number | null) => {
@@ -80,6 +81,7 @@ export function useGameActions(
     addBot: (persona: PersonaId) => addBot.mutate({ params, body: { persona } }),
     replace: (player: string, persona: PersonaId) =>
       replace.mutate({ params, body: { player, persona } }),
+    setWatching: (body: boolean) => watching.mutate({ params, body: { watching: body } }),
     leave: () => leave.mutate({ params }),
     starting: start.isPending,
     banking: bank.isPending,

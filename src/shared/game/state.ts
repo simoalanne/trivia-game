@@ -43,7 +43,7 @@ export type Clock = { startedAt: number; endsAt: number } | null;
 type Table = {
   code: string;
   players: Player[];
-  /** Usually seated, but a host who handed their seat to a bot stays host while watching. */
+  /** Usually seated, but a host may watch: from the lobby, or after handing their seat to a bot. */
   host: string;
   settings: Settings;
   deck: Deck;
@@ -56,7 +56,13 @@ type Match<T> = {
   totals: Record<string, number>;
 };
 
-export type Lobby = Table & { phase: "lobby"; ready: string[]; matching: number };
+export type Lobby = Table & {
+  phase: "lobby";
+  ready: string[];
+  matching: number;
+  /** Kept while the host watches from the lobby, so they sit back down under it. */
+  hostName?: string;
+};
 
 export type Playing<T = Token> = Table &
   Match<T> & {

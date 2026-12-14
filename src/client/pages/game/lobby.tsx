@@ -1,6 +1,6 @@
-import { CheckIcon, SlidersHorizontalIcon } from "lucide-react";
+import { CheckIcon, EyeIcon, SlidersHorizontalIcon } from "lucide-react";
 
-import type { Lobby } from "../../../shared/game/state.ts";
+import { MAX_PLAYERS, type Lobby } from "../../../shared/game/state.ts";
 import { standings, type Standing } from "../../../shared/game/view.ts";
 import { useMessages } from "../../messages.ts";
 import { SettingsButton } from "./settings.tsx";
@@ -13,14 +13,14 @@ export function LobbyControls({
   actions,
 }: {
   game: Lobby;
-  /** Missing for a host who handed their seat to a bot. */
+  /** Missing for a host who is watching. */
   me: Standing | undefined;
   isHost: boolean;
   actions: GameActions;
 }) {
   const t = useMessages();
   const seated = standings(game);
-  const allReady = seated.every((p) => p.ready);
+  const allReady = seated.length > 0 && seated.every((p) => p.ready);
   const host = seated.find((p) => p.host);
   return (
     <>
@@ -38,6 +38,19 @@ export function LobbyControls({
             <CheckIcon size={12} strokeWidth={3} />
           </span>
           {t.ready}
+        </button>
+      )}
+      {isHost && (
+        <button
+          type="button"
+          className="pill h-11 px-3.5 disabled:opacity-40 aria-pressed:border-token aria-pressed:text-token"
+          aria-pressed={!me}
+          aria-label={t.watching}
+          title={t.watching}
+          disabled={!me && seated.length >= MAX_PLAYERS}
+          onClick={() => actions.setWatching(Boolean(me))}
+        >
+          <EyeIcon />
         </button>
       )}
       {isHost ? (
@@ -61,7 +74,7 @@ export function LobbyControls({
           </p>
         )
       )}
-      {!allReady && <p className="hint">{t.waitingForReady}</p>}
+      {seated.length > 0 && !allReady && <p className="hint">{t.waitingForReady}</p>}
     </>
   );
 }
