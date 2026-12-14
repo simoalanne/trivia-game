@@ -20,3 +20,5 @@ Manage the cards with an agent over MCP:
 ```sh
 claude mcp add --transport http trivia http://localhost:3000/mcp --header "Authorization: Bearer $OWNER_TOKEN"
 ```
+
+Bots are LLM players a host can seat in the lobby, or hand a seat to between cards. They need an OpenAI-compatible Chat Completions server at `BOT_BASE_URL`, plus `BOT_MODEL` and `BOT_API_KEY` if it asks for them; without `BOT_BASE_URL` there are no bots.

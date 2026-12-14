@@ -1,6 +1,8 @@
 import * as z from "zod";
 
+import type { PersonaId } from "../bots.ts";
 import type { Media } from "../cards.ts";
+import type { Locale } from "../locales.ts";
 import type { Deck, Settings } from "./settings.ts";
 
 export const MAX_PLAYERS = 4;
@@ -13,7 +15,7 @@ export const gameCode = z
   .toUpperCase()
   .regex(/^[A-Z0-9]{6}$/);
 
-export type Player = { id: string; name: string; seat: number };
+export type Player = { id: string; name: string; seat: number; bot?: PersonaId };
 
 export type Outcome = { result: "right" | "wrong"; by: string } | { result: "missed" } | null;
 
@@ -28,6 +30,7 @@ export type Token = {
 export type Round<T = Token> = {
   cardId: number;
   prompt: string;
+  language: Locale;
   choices: string[] | null;
   dropExhausted: boolean;
   tokens: T[];
@@ -40,6 +43,7 @@ export type Clock = { startedAt: number; endsAt: number } | null;
 type Table = {
   code: string;
   players: Player[];
+  /** Usually seated, but a host may watch: from the lobby, or after handing their seat to a bot. */
   host: string;
   settings: Settings;
   deck: Deck;
@@ -52,7 +56,13 @@ type Match<T> = {
   totals: Record<string, number>;
 };
 
-export type Lobby = Table & { phase: "lobby"; ready: string[]; matching: number };
+export type Lobby = Table & {
+  phase: "lobby";
+  ready: string[];
+  matching: number;
+  /** Kept while the host watches from the lobby, so they sit back down under it. */
+  hostName?: string;
+};
 
 export type Playing<T = Token> = Table &
   Match<T> & {

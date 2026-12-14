@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { CardContent } from "../cards.ts";
 import { Rejected, type Rejection } from "./rejections.ts";
 import {
+  addBot,
   answer,
   bank,
   createGame,
@@ -11,9 +12,11 @@ import {
   kick,
   leave,
   nextRound,
+  replaceWithBot,
   setDeck,
   setReady,
   setSettings,
+  setWatching,
   start,
   wantsCard,
   type Deal,
@@ -102,6 +105,28 @@ describe("lobby", () => {
     const game = join(playing(), "cid", "cid") as Playing;
     expect(game.round.out).toEqual(["cid"]);
     expect(standings(game).find((p) => p.id === "cid")?.out).toBe(true);
+  });
+
+  test("the host watches from the lobby and sits back down under the same name", () => {
+    const game = setWatching(setReady(lobby("ann", "ben"), "ann", true), "ann", true);
+    expect(game.host).toBe("ann");
+    expect(game.players.map((p) => p.id)).toEqual(["ben"]);
+    rejects(() => setWatching(game, "ben", true), "HOST_ONLY");
+    const back = setWatching(game, "ann", false);
+    expect(back.players.map((p) => [p.name, p.seat])).toEqual([
+      ["ben", 1],
+      ["ann", 0],
+    ]);
+    expect(standings(back).find((p) => p.id === "ann")?.ready).toBe(false);
+    rejects(() => setWatching(playing(), "ann", true), "NOT_IN_LOBBY");
+  });
+
+  test("a watching host can start once someone has a seat", () => {
+    const alone = setWatching(lobby("ann"), "ann", true);
+    rejects(() => start(alone, "ann", deal(), 0), "NO_PLAYERS");
+    const started = start(addBot(alone, "ann", "bot", "steady"), "ann", deal(), 0) as Playing;
+    expect(started.turn).toBe("bot");
+    expect("hostName" in started).toBe(false);
   });
 
   test("changes never mutate the game they start from", () => {
@@ -382,5 +407,65 @@ describe("rounds", () => {
     expect(choices(oneSwede)).toEqual(["Sweden"]);
     const bothSwedes = answer(oneSwede, "ann", second, "Sweden", 1);
     expect(choices(bothSwedes)).toEqual([]);
+  });
+});
+
+describe("bots", () => {
+  const withBot = (...names: string[]) => addBot(lobby(...names), "ann", "bot", "gambler");
+
+  test("only the host adds bots, in the lobby, to a free seat with a name of their own", () => {
+    const game = addBot(withBot("ann", "Rex"), "ann", "bot2", "gambler");
+    expect(game.players.map((p) => [p.name, p.seat])).toEqual([
+      ["ann", 0],
+      ["Rex", 1],
+      ["Rex 2", 2],
+      ["Rex 3", 3],
+    ]);
+    rejects(() => addBot(game, "ann", "bot3", "steady"), "GAME_FULL");
+    rejects(() => addBot(lobby("ann", "ben"), "ben", "bot", "steady"), "HOST_ONLY");
+    rejects(() => addBot(playing(), "ann", "bot", "steady"), "NOT_IN_LOBBY");
+  });
+
+  test("bots are always ready, and a table with a bot plays without a clock", () => {
+    const game = start(setReady(withBot("ann"), "ann", true), "ann", deal(), 0) as Playing;
+    expect(game.clock).toBeNull();
+    expect(game.settings.turnSeconds).toBeGreaterThan(0);
+    const after = bank(game, "ann", 1) as Playing;
+    expect(after.turn).toBe("bot");
+    expect(after.clock).toBeNull();
+  });
+
+  test("a bot takes over a seat between cards, with its place in turn and its score", () => {
+    const game = reply(playing(["ann", "ben"]), "ann", "A0", "A0", 1);
+    rejects(() => replaceWithBot(game, "ann", "ben", "bot", "steady"), "NOT_BETWEEN_ROUNDS");
+    const over = roundOver(game as Playing);
+    const replaced = replaceWithBot(over, "ann", "ann", "bot", "steady") as RoundOver;
+    expect(replaced.players.map((p) => [p.id, p.seat])).toEqual([
+      ["bot", 0],
+      ["ben", 1],
+    ]);
+    expect(replaced.totals).toEqual({ bot: 1, ben: 0 });
+    expect(
+      replaced.round.tokens.some((t) => t.outcome && "by" in t.outcome && t.outcome.by === "ann"),
+    ).toBe(false);
+    rejects(() => replaceWithBot(replaced, "ann", "bot", "bot2", "steady"), "NOT_IN_GAME");
+    rejects(() => replaceWithBot(over, "ben", "ann", "bot", "steady"), "HOST_ONLY");
+  });
+
+  test("a host who hands over their seat stays host, watching", () => {
+    const game = replaceWithBot(lobby("ann", "ben"), "ann", "ann", "bot", "steady");
+    expect(game.host).toBe("ann");
+    expect(game.players.some((p) => p.id === "ann")).toBe(false);
+    expect(setSettings(game, "ann", { targetScore: 5 }).settings.targetScore).toBe(5);
+    rejects(() => setReady(game, "ann", true), "NOT_IN_GAME");
+  });
+
+  test("hosting passes to a person, never a bot, and a game of only bots ends", () => {
+    const game = join(addBot(lobby("ann"), "ann", "bot", "steady"), "ben", "ben");
+    expect(leave(game, "ann", 0)?.host).toBe("ben");
+    expect(leave(withBot("ann"), "ann", 0)).toBeNull();
+    const watching = replaceWithBot(lobby("ann", "ben"), "ann", "ann", "bot", "steady");
+    expect(leave(watching, "ann", 0)?.host).toBe("ben");
+    expect(leave(replaceWithBot(lobby("ann"), "ann", "ann", "bot", "steady"), "ann", 0)).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { isDefinedError } from "@better-rest/core";
 import { useMutation } from "@tanstack/react-query";
+import { EyeIcon } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { gameCode } from "../../../shared/game/state.ts";
@@ -86,9 +87,18 @@ export function Landing({ notFound, invite }: { notFound?: boolean; invite?: str
             />
           </label>
           {invite ? (
-            <button className="btn bg-ink text-board" disabled={pending}>
-              {t.joinGame}
-            </button>
+            <>
+              <button className="btn bg-ink text-board" disabled={pending}>
+                {t.joinGame}
+              </button>
+              <a
+                className="btn flex items-center justify-center gap-2 border border-ink/20 text-ink"
+                href={`/${locale}/g/${invite}/watch`}
+              >
+                <EyeIcon size={16} />
+                {t.watch}
+              </a>
+            </>
           ) : (
             <>
               <button

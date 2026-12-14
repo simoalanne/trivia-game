@@ -3,7 +3,7 @@ import { RedisClient } from "bun";
 import * as z from "zod";
 
 import { Rejected, rejections } from "../../shared/game/rejections.ts";
-import { createGame } from "../../shared/game/rules.ts";
+import { createGame, isMember } from "../../shared/game/rules.ts";
 import { anyCard } from "../../shared/game/settings.ts";
 import type { Game } from "../../shared/game/state.ts";
 import { countCards } from "./deck.ts";
@@ -23,10 +23,14 @@ const redis = new RedisClient(process.env.REDIS_URL);
 
 const gameKey = (code: string) => `game:${code}`;
 
-/** What a game's channel carries: its new state (null once deleted), or a highlight that isn't saved. */
+/** What a bot is doing on its turn: thinking, or the tool it calls, with its confidence in an answer. */
+export type Activity = { player: string; step: string; confidence?: number };
+
+/** What a game's channel carries: its new state (null once deleted), or news that isn't saved. */
 export type Message =
   | { code: string; version: number; state: Game | null }
-  | { code: string; highlight: { player: string; index: number | null } };
+  | { code: string; highlight: { player: string; index: number | null } }
+  | { code: string; activity: Activity };
 
 // Runs atomically inside Redis: writes only if the version is still the one read, so concurrent
 // actions can't overwrite each other. Expected version -1 means the game must not exist yet. The
@@ -110,9 +114,20 @@ export async function highlight(code: string, player: string, index: number | nu
   await redis.publish(CHANNEL, JSON.stringify(message));
 }
 
+/** Tells everyone watching what a bot is doing, without saving it. */
+export async function publishActivity(code: string, activity: Activity) {
+  const message: Message = { code, activity };
+  await redis.publish(CHANNEL, JSON.stringify(message));
+}
+
 export function requirePlayer(game: Game, playerId: string) {
-  if (!game.players.some((p) => p.id === playerId)) throw new NotInGame();
+  if (!isMember(game, playerId)) throw new NotInGame();
   return playerId;
+}
+
+/** True for the first caller with this key, so a bot's turn is played once however many streams see it. */
+export async function claim(key: string) {
+  return (await redis.send("SET", [key, "1", "NX", "EX", String(TTL_SECONDS)])) === "OK";
 }
 
 /** Null asks a listener to read the game again, because messages may have been lost. */

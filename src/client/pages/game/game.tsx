@@ -1,5 +1,11 @@
 import { isDefinedError } from "@better-rest/core";
-import { RectangleVerticalIcon, FlagIcon, SlidersHorizontalIcon } from "lucide-react";
+import {
+  EyeIcon,
+  FlagIcon,
+  RectangleVerticalIcon,
+  SlidersHorizontalIcon,
+  UserPlusIcon,
+} from "lucide-react";
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { standings } from "../../../shared/game/view.ts";
@@ -42,7 +48,15 @@ function describe(error: unknown, t: Messages) {
   return t.unreachable;
 }
 
-export function GamePage({ code, onInvite }: { code: string; onInvite: () => void }) {
+export function GamePage({
+  code,
+  watching,
+  onInvite,
+}: {
+  code: string;
+  watching: boolean;
+  onInvite: () => void;
+}) {
   const t = useMessages();
   const locale = useLocale();
   const onNotSeated = () =>
@@ -58,7 +72,7 @@ export function GamePage({ code, onInvite }: { code: string; onInvite: () => voi
   const [news, setNews] = useState("");
   const [flights, setFlights] = useState<Flight[]>([]);
   const anchors = useAnchors();
-  const sync = useGameSync(code, {
+  const sync = useGameSync(code, watching, {
     onChange: (before, after, me) => {
       const plotted = plotFlights(before, after, anchors);
       if (plotted.length) setFlights((current) => [...current, ...plotted]);
@@ -105,6 +119,7 @@ export function GamePage({ code, onInvite }: { code: string; onInvite: () => voi
 
   const seated = standings(game);
   const meP = seated.find((p) => p.id === me);
+  const hosting = game.host === me;
   const turnPlayer = seated.find((p) => p.id === playing?.turn) ?? null;
   const lobby = game.phase === "lobby";
   const finished = game.phase === "finished";
@@ -127,7 +142,7 @@ export function GamePage({ code, onInvite }: { code: string; onInvite: () => voi
 
   const status = game.phase !== "lobby" && (
     <div className="flex gap-2.5 @max-[520px]:order-1 @max-[520px]:basis-full @max-[520px]:border-b @max-[520px]:border-line @max-[520px]:pb-2.5">
-      <SettingsButton game={game} isHost={meP?.host ?? false} actions={actions} className="pill">
+      <SettingsButton game={game} isHost={hosting} actions={actions} className="pill">
         <SlidersHorizontalIcon />
       </SettingsButton>
       <span className="pill tabular-nums" title={t.rounds}>
@@ -145,9 +160,13 @@ export function GamePage({ code, onInvite }: { code: string; onInvite: () => voi
 
   const centre =
     game.phase === "lobby" ? (
-      meP && <LobbyControls game={game} me={meP} actions={actions} />
+      meP || hosting ? (
+        <LobbyControls game={game} me={meP} isHost={hosting} actions={actions} />
+      ) : (
+        <EyeIcon size={28} className="text-ink/40" aria-label={t.watching} />
+      )
     ) : finished ? (
-      <Winner game={game} actions={actions} />
+      <Winner game={game} actions={actions} watching={watching} />
     ) : (
       round && (
         <>
@@ -170,14 +189,33 @@ export function GamePage({ code, onInvite }: { code: string; onInvite: () => voi
       style={{ "--me": meP ? seatColor(meP.seat) : undefined } as CSSProperties}
     >
       <title>{`${code} · ${appName}`}</title>
-      <Header path={`/g/${code}`} start={status} className="@container mx-auto w-(--board-width)">
+      <Header
+        path={`/g/${code}${watching ? "/watch" : ""}`}
+        start={
+          <>
+            {(watching || !meP) && (
+              <span className="pill" title={t.watching}>
+                <EyeIcon />
+              </span>
+            )}
+            {status}
+          </>
+        }
+        className="@container mx-auto w-(--board-width)"
+      >
         <Rules className="pill w-[34px] justify-center px-0" />
         <InviteButton
           code={code}
           onCopied={() => setNews(t.inviteCopied)}
           onCopyFailed={(link) => show(`${t.inviteLink}: ${link}`)}
         />
-        <LeaveButton leaving={actions.leaving} onLeave={actions.leave} />
+        {watching ? (
+          <a className="pill" href={`/${locale}/g/${code}`} aria-label={t.joinGame}>
+            <UserPlusIcon />
+          </a>
+        ) : (
+          <LeaveButton leaving={actions.leaving} onLeave={actions.leave} />
+        )}
       </Header>
 
       <main className="grid flex-1 content-start gap-4">
@@ -194,7 +232,10 @@ export function GamePage({ code, onInvite }: { code: string; onInvite: () => voi
               me={me}
               offset={offset}
               potRef={(id) => anchors.ref(`pot:${id}`)}
+              activities={sync.activities}
               onKick={actions.kick}
+              onAddBot={actions.addBot}
+              onReplace={actions.replace}
             />
           }
           onKeyDown={onHandKey}

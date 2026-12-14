@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
+import type { PersonaId } from "../../../shared/bots.ts";
 import { Rejected } from "../../../shared/game/rejections.ts";
 import { setDeck, setReady, setSettings } from "../../../shared/game/rules.ts";
 import type { Deck, Settings } from "../../../shared/game/settings.ts";
@@ -57,6 +58,9 @@ export function useGameActions(
   const answer = useMutation(queries.games.answer.mutationOptions({ onError }));
   const bank = useMutation(queries.games.bank.mutationOptions({ onError }));
   const kick = useMutation(queries.games.kick.mutationOptions({ onError }));
+  const addBot = useMutation(queries.games.addBot.mutationOptions({ onError }));
+  const replace = useMutation(queries.games.replace.mutationOptions({ onError }));
+  const watching = useMutation(queries.games.watching.mutationOptions({ onError }));
 
   // Losing a highlight is harmless: the next one or the next change replaces it.
   const open = (index: number | null) => {
@@ -74,6 +78,10 @@ export function useGameActions(
       answer.mutate({ params, body: { index, answer: given } }),
     bank: () => bank.mutate({ params }),
     kick: (player: string) => kick.mutate({ params, body: { player } }),
+    addBot: (persona: PersonaId) => addBot.mutate({ params, body: { persona } }),
+    replace: (player: string, persona: PersonaId) =>
+      replace.mutate({ params, body: { player, persona } }),
+    setWatching: (body: boolean) => watching.mutate({ params, body: { watching: body } }),
     leave: () => leave.mutate({ params }),
     starting: start.isPending,
     banking: bank.isPending,

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { BotIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import type { Deck, DeckOptions, Settings as GameSettings } from "../../../shared/game/settings.ts";
@@ -23,9 +24,21 @@ type SliderProps = {
   format: (value: number) => string;
   suggested: { value: number; label: string; pressed: boolean }[];
   onCommit: (value: number) => void;
+  /** Why the setting doesn't apply right now, shown in place of the value. */
+  off?: { icon: ReactNode; reason: string };
 };
 
-function Slider({ label, value, min, max, step = 1, format, suggested, onCommit }: SliderProps) {
+function Slider({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  format,
+  suggested,
+  onCommit,
+  off,
+}: SliderProps) {
   const [draft, setDraft] = useState<number | null>(null);
   const shown = draft ?? value;
   const commit = () => {
@@ -33,11 +46,17 @@ function Slider({ label, value, min, max, step = 1, format, suggested, onCommit 
     setDraft(null);
   };
   return (
-    <fieldset className="grid gap-2.5">
+    <fieldset className="grid gap-2.5 disabled:opacity-50" disabled={Boolean(off)}>
       <legend className="contents">
         <span className="flex items-baseline justify-between text-sm font-semibold">
           {label}
-          <output className="text-muted tabular-nums">{format(shown)}</output>
+          {off ? (
+            <span className="text-muted" title={off.reason} aria-label={off.reason}>
+              {off.icon}
+            </span>
+          ) : (
+            <output className="text-muted tabular-nums">{format(shown)}</output>
+          )}
         </span>
       </legend>
       <input
@@ -108,6 +127,7 @@ function Chips<T extends string | number>({
 }
 
 type SettingsProps = {
+  bots: boolean;
   settings: GameSettings;
   deck: Deck;
   matching: number;
@@ -122,6 +142,7 @@ type SettingsProps = {
 };
 
 function Settings({
+  bots,
   settings,
   deck,
   matching,
@@ -160,6 +181,7 @@ function Settings({
           pressed: settings.turnSeconds === value,
         }))}
         onCommit={(turnSeconds) => onSettings({ turnSeconds })}
+        off={bots ? { icon: <BotIcon size={16} />, reason: t.noTimerWithBots } : undefined}
       />
       <Slider
         label={t.revealSeconds}
@@ -309,6 +331,7 @@ export function SettingsButton({
   const finished = game.phase === "finished";
   return (
     <Settings
+      bots={game.players.some((p) => p.bot)}
       settings={
         game.phase === "playing" || game.phase === "roundOver" ? game.nextSettings : game.settings
       }

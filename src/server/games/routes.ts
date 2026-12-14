@@ -1,9 +1,11 @@
 import { type InferServerRequest } from "@better-rest/server";
 import * as z from "zod";
 
+import { persona } from "../../shared/bots.ts";
 import * as rules from "../../shared/game/rules.ts";
 import { deck, settings } from "../../shared/game/settings.ts";
 import { gameCode, playerName, type Game } from "../../shared/game/state.ts";
+import { BotsDisabled, personasOffered, requireBots } from "../bots/model.ts";
 import { base } from "../route.ts";
 import { countCards, dealFrom, deckOptions, pickCards } from "./deck.ts";
 import {
@@ -37,9 +39,7 @@ const clearedPlayerCookie = new Bun.Cookie(PLAYER_COOKIE, "", {
 async function seated(cookie: string | undefined) {
   const player = readPlayer(cookie);
   const row = player && (await load(player.code));
-  return row && player && row.state.players.some((p) => p.id === player.id)
-    ? { code: player.code }
-    : null;
+  return row && player && rules.isMember(row.state, player.id) ? { code: player.code } : null;
 }
 
 const visitor = base
@@ -111,6 +111,16 @@ export const gameRoutes = {
     .get("/deck-options")
     .openAPI({ summary: "What the cards can be filtered by, and the collections" })
     .handler(() => deckOptions()),
+  watch: base
+    .meta({ access: "public" })
+    .get("/games/:code/watch")
+    .params(z.object({ code: gameCode }))
+    .error(GameNotFound)
+    .openAPI({
+      summary:
+        "Stream a game as an onlooker sees it, without a seat: the same view players get, a snapshot now and after every change. Needs no cookie and allows no actions",
+    })
+    .handler(({ params, signal }) => stream(params.code, null, signal)),
   leave: game.post("/leave").handler(async ({ params, context, respond }) => {
     await act(params.code, (g, now) => rules.leave(g, context.player, now)).catch(() => {});
     return respond(null, { cookies: [clearedPlayerCookie] });
@@ -163,6 +173,52 @@ export const gameRoutes = {
     .handler((input) =>
       play(input, (g, me, now) => rules.answer(g, me, input.body.index, input.body.answer, now)),
     ),
+  bots: base
+    .meta({ access: "public" })
+    .get("/bots")
+    .openAPI({
+      summary: "The bot personas a host can seat, or none when this server has no model for them",
+    })
+    .handler(() => personasOffered()),
+  addBot: game
+    .post("/bots")
+    .body(z.object({ persona }))
+    .error(BotsDisabled)
+    .openAPI({ summary: "Host only, in the lobby: seat a bot with the given persona" })
+    .handler((input) =>
+      play(input, (g, me) => {
+        requireBots();
+        return rules.addBot(g, me, crypto.randomUUID(), input.body.persona);
+      }),
+    ),
+  replace: game
+    .post("/replace")
+    .body(z.object({ player: z.string(), persona }))
+    .error(BotsDisabled)
+    .openAPI({
+      summary:
+        "Host only, between cards: hand a person's seat, the host's own included, to a bot that keeps their score. A host who hands over their own seat stays host, watching",
+    })
+    .handler((input) =>
+      play(input, (g, me) => {
+        requireBots();
+        return rules.replaceWithBot(
+          g,
+          me,
+          input.body.player,
+          crypto.randomUUID(),
+          input.body.persona,
+        );
+      }),
+    ),
+  watching: game
+    .post("/watching")
+    .body(z.object({ watching: z.boolean() }))
+    .openAPI({
+      summary:
+        "Host only, in the lobby: get up from your seat to watch, staying host, or sit back down under the same name. A host can start a game they only watch",
+    })
+    .handler((input) => play(input, (g, me) => rules.setWatching(g, me, input.body.watching))),
   kick: game
     .post("/kick")
     .body(z.object({ player: z.string() }))
