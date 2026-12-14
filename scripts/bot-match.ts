@@ -1,7 +1,7 @@
 import { countCards, dealFrom, pickCards } from "../src/server/games/deck.ts";
 import { act, create, load } from "../src/server/games/store.ts";
 import { stream } from "../src/server/games/stream.ts";
-// Plays a match of bots only against BOT_MODEL and prints how each persona did, to compare models
+// Plays a match of bots only against the model at BOT_BASE_URL and prints how each persona did, to compare models
 // and personas. Needs the database and Redis from .env, and a model server.
 //
 //   bun bots:match [cards=5] [MATCH|TYPE] [persona,persona,...]
@@ -14,7 +14,7 @@ import { anyCard } from "../src/shared/game/settings.ts";
 import type { Game } from "../src/shared/game/state.ts";
 import type { GameView } from "../src/shared/game/view.ts";
 
-if (!process.env.BOT_MODEL) throw new Error("Set BOT_MODEL (and BOT_BASE_URL) first");
+if (!process.env.BOT_BASE_URL) throw new Error("Set BOT_BASE_URL first");
 
 const [cardsArg = "5", openArg = "MATCH", personasArg] = process.argv.slice(2);
 const openPlay = openArg === "TYPE" ? "TYPE" : "MATCH";
@@ -36,7 +36,7 @@ await act(code, async (g, now) =>
   rules.start(g, host, await dealFrom(await pickCards(g.deck), 0), now),
 );
 console.log(
-  `${code}: ${seated.join(", ")} on ${process.env.BOT_MODEL}, ${deck.rounds} cards, ${openPlay}`,
+  `${code}: ${seated.join(", ")} on ${process.env.BOT_MODEL || process.env.BOT_BASE_URL}, ${deck.rounds} cards, ${openPlay}`,
 );
 
 type Tally = { right: number; wrong: number; banked: number };
