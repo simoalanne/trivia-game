@@ -6,7 +6,10 @@ import { Rejected, rejections } from "../../shared/game/rejections.ts";
 import { createGame, isMember } from "../../shared/game/rules.ts";
 import { anyCard } from "../../shared/game/settings.ts";
 import type { Game } from "../../shared/game/state.ts";
+import { log } from "../log.ts";
 import { countCards } from "./deck.ts";
+
+const logger = log("store");
 
 export const GameNotFound = routeError("GAME_NOT_FOUND", { status: 404 });
 export const NotInGame = routeError("NOT_IN_GAME", { status: 403 });
@@ -74,6 +77,7 @@ export async function create(hostName: string) {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const game = createGame(newCode(), host, matching);
     if (await save(game.code, -1, game)) return { code: game.code, playerId: host.id };
+    logger.warning("Game code {code} was taken, trying another", { code: game.code });
   }
   throw new Error("Could not find a free game code");
 }
@@ -99,7 +103,13 @@ export async function act(
       if (!row) throw new GameNotFound();
       const next = await fn(row.state, Date.now());
       if (JSON.stringify(next) === JSON.stringify(row.state)) return { version: row.version };
-      if (await save(code, row.version, next)) return { version: row.version + 1 };
+      if (await save(code, row.version, next)) {
+        // A few retries are normal when players move at once; more means something keeps writing.
+        if (attempt >= 3)
+          logger.warning("{code} took {attempts} tries to save", { code, attempts: attempt + 1 });
+        return { version: row.version + 1 };
+      }
+      logger.debug("{code} changed during an action, retrying", { code, attempt });
     }
     throw new Error(`Game ${code} kept changing during an action`);
   } catch (error) {
@@ -157,13 +167,21 @@ function listen() {
       void client
         .unsubscribe(CHANNEL)
         .then(() => client.subscribe(CHANNEL, deliver))
-        .catch(() => {})
+        .then(() => logger.info("Redis reconnected, subscribed again"))
+        .catch((error: unknown) =>
+          logger.error("Subscribing again after a reconnect failed: {error}", { error }),
+        )
         .finally(resyncAll);
     };
-    client.onclose = () => {
+    client.onclose = (error) => {
+      logger.warning("Redis subscription closed: {error}", { error });
       subscriber = null;
       resyncAll();
-      if (listeners.size) void listen().catch(() => {});
+      if (listeners.size) {
+        void listen().catch((error: unknown) =>
+          logger.error("Listening again after the subscription closed failed: {error}", { error }),
+        );
+      }
     };
     await client.subscribe(CHANNEL, deliver);
     subscribed = true;

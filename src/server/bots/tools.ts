@@ -40,7 +40,10 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
       moved = true;
       return "Done. Your turn is over.";
     } catch (error) {
-      if (error instanceof ActionRejected) return `Not allowed: ${error.data.reason}`;
+      if (error instanceof ActionRejected) {
+        steps.push(`rejected(${error.data.reason})`);
+        return `Not allowed: ${error.data.reason}`;
+      }
       throw error;
     }
   };

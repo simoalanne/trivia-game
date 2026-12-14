@@ -7,7 +7,7 @@ import { stream } from "../src/server/games/stream.ts";
 //   bun bots:match [cards=5] [MATCH|TYPE] [persona,persona,...]
 //
 // The server logs one line per bot turn with the tools it used; "fallback bank" marks a turn the
-// model never finished.
+// model never finished. Each turn's prompts, reasoning, tool calls and timings go to logs/bots.jsonl.
 import { personaIds, type PersonaId } from "../src/shared/bots.ts";
 import * as rules from "../src/shared/game/rules.ts";
 import { anyCard } from "../src/shared/game/settings.ts";

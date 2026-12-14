@@ -6,6 +6,7 @@ import * as rules from "../../shared/game/rules.ts";
 import { deck, settings } from "../../shared/game/settings.ts";
 import { gameCode, playerName, type Game } from "../../shared/game/state.ts";
 import { BotsDisabled, personasOffered, requireBots } from "../bots/model.ts";
+import { log } from "../log.ts";
 import { base } from "../route.ts";
 import { countCards, dealFrom, deckOptions, pickCards } from "./deck.ts";
 import {
@@ -19,6 +20,8 @@ import {
   requirePlayer,
 } from "./store.ts";
 import { stream } from "./stream.ts";
+
+const logger = log("games");
 
 const PLAYER_COOKIE = "player";
 const cookieOptions = { path: "/", httpOnly: true, sameSite: "lax", secure: true } as const;
@@ -122,7 +125,10 @@ export const gameRoutes = {
     })
     .handler(({ params, signal }) => stream(params.code, null, signal)),
   leave: game.post("/leave").handler(async ({ params, context, respond }) => {
-    await act(params.code, (g, now) => rules.leave(g, context.player, now)).catch(() => {});
+    await act(params.code, (g, now) => rules.leave(g, context.player, now)).catch(
+      (error: unknown) =>
+        logger.warning("Leaving {code} failed: {error}", { code: params.code, error }),
+    );
     return respond(null, { cookies: [clearedPlayerCookie] });
   }),
   events: game

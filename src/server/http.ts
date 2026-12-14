@@ -4,14 +4,23 @@ import type { HTMLBundle } from "bun";
 import { requestLocale } from "../shared/locales.ts";
 import { api, openApiDocument } from "./api.ts";
 import llms from "./llms.txt" with { type: "text" };
+import { log } from "./log.ts";
 import { mcp } from "./mcp.ts";
 import robots from "./robots.txt" with { type: "text" };
 import { isOwner } from "./route.ts";
 
+const logger = log("http");
+
 const app = createApp(api, {
   interceptors: [
-    onError((error) => {
-      if (!(error instanceof RouteError && error.status < 500)) console.error(error);
+    onError((error, { request }) => {
+      if (error instanceof RouteError && error.status < 500) return;
+      const { pathname } = new URL(request.url);
+      logger.error("{method} {path} failed: {error}", {
+        method: request.method,
+        path: pathname,
+        error,
+      });
     }),
   ],
   context: (request) => ({

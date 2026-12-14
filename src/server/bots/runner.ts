@@ -1,6 +1,9 @@
 import type { Game } from "../../shared/game/state.ts";
 import { act, claim } from "../games/store.ts";
+import { log } from "../log.ts";
 import { playTurn } from "./agent.ts";
+
+const logger = log("bots");
 
 /** Names one turn: every move answers a token or sits the mover out, so no two turns share it. */
 const turnKey = (game: Game) =>
@@ -22,8 +25,11 @@ export function playBotTurn(code: string, game: Game) {
   const persona = player?.bot;
   if (!player || !persona) return;
   void claim(`bot:${code}:${key}`)
-    .then((won) =>
-      won ? playTurn(code, game, { ...player, bot: persona }, moveFor(code, game)) : undefined,
-    )
-    .catch((error: unknown) => console.error(`bot ${player.name} in ${code}`, error));
+    .then((won) => {
+      if (!won) return logger.debug("Turn {key} in {code} is played elsewhere", { key, code });
+      return playTurn(code, game, { ...player, bot: persona }, moveFor(code, game));
+    })
+    .catch((error: unknown) =>
+      logger.error("Bot {bot} in {code} failed: {error}", { bot: player.name, code, error }),
+    );
 }

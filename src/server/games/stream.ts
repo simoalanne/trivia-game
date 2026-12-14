@@ -4,6 +4,7 @@ import { expire, isMember, nextDeadline, nextRound, wantsCard } from "../../shar
 import { MAX_PLAYERS, type Game } from "../../shared/game/state.ts";
 import { view } from "../../shared/game/view.ts";
 import { playBotTurn } from "../bots/runner.ts";
+import { log } from "../log.ts";
 import { dealFrom } from "./deck.ts";
 import { act, GameNotFound, load, requirePlayer, subscribe, type Message } from "./store.ts";
 
@@ -72,7 +73,10 @@ export async function stream(code: string, me: string | null, signal: AbortSigna
           clearTimeout(timer);
           if (due !== null && !inbox.length && !ends.aborted && Date.now() >= due) {
             tried = Date.now();
-            await tick(code).catch(() => {});
+            // Another stream may tick the game instead, so a failure here is only worth a warning.
+            await tick(code).catch((error: unknown) =>
+              log("games").warning("Tick of {code} failed: {error}", { code, error }),
+            );
           }
           continue;
         }
