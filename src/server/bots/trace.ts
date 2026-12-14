@@ -5,10 +5,14 @@ type ToolCall = { tool: string; input?: unknown; result?: unknown };
 /** One request to the model and the tools it asked for in reply. */
 export type ModelCall = {
   ms: number;
+  /** Until the first token: waiting for the server and reading the prompt, before generating. */
+  firstTokenMs?: number;
   reasoning?: string;
   text?: string;
   tools: ToolCall[];
   tokens?: number;
+  /** As the server reported it, with cached input tokens where it counts them. */
+  usage?: unknown;
   finish?: string;
   error?: string;
 };
@@ -35,6 +39,12 @@ export function modelCalls(chunks: StreamChunk[], started: number): ModelCall[] 
   for (const chunk of chunks as (StreamChunk & Record<string, unknown>)[]) {
     const at = typeof chunk.timestamp === "number" ? chunk.timestamp : last;
     last = at;
+    if (
+      current.firstTokenMs === undefined &&
+      ["REASONING_MESSAGE_CONTENT", "TEXT_MESSAGE_CONTENT", "TOOL_CALL_START"].includes(chunk.type)
+    ) {
+      current.firstTokenMs = at - from;
+    }
     switch (chunk.type) {
       case "REASONING_MESSAGE_CONTENT":
         current.reasoning = (current.reasoning ?? "") + String(chunk.delta);
@@ -67,6 +77,7 @@ export function modelCalls(chunks: StreamChunk[], started: number): ModelCall[] 
         if (!usage && !current.reasoning && !current.text && !current.tools.length) break;
         current.ms = at - from;
         if (usage?.totalTokens !== undefined) current.tokens = usage.totalTokens;
+        if (usage) current.usage = usage;
         if (typeof finish === "string") current.finish = finish;
         calls.push(current);
         current = { ms: 0, tools: [] };

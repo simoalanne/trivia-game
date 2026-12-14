@@ -47,7 +47,11 @@ test("splits a run into model calls with their reasoning, tools and results", as
       tools: [{ tool: "answer", input: { index: 2 }, result: "Done" }],
     },
   ]);
-  expect(calls.every((call) => call.ms >= 0 && (call.tokens ?? 0) > 0)).toBe(true);
+  for (const call of calls) {
+    expect(call.firstTokenMs).toBeGreaterThanOrEqual(0);
+    expect(call.ms).toBeGreaterThanOrEqual(call.firstTokenMs ?? 0);
+    expect(call.tokens).toBeGreaterThan(0);
+  }
 });
 
 test("keeps a model call that failed", async () => {
