@@ -11,7 +11,8 @@
     "fix": "oxfmt && oxlint --fix",
     "test": "bun test",
     "db:push": "drizzle-kit push && bun scripts/reader.ts",
-    "db:seed": "bun scripts/seed.ts"
+    "db:seed": "bun scripts/seed.ts",
+    "bots:match": "bun scripts/bot-match.ts"
   },
   "dependencies": {
     "@better-rest/core": "0.1.0",
