@@ -12,6 +12,8 @@ export type Effects = {
   move: (fn: (game: Game, now: number) => Game) => Promise<unknown>;
   /** Shows the table which entry the bot is looking at. */
   highlight: (index: number) => Promise<unknown>;
+  /** Shows the table which tool the bot is using. */
+  activity: (step: string, confidence?: number) => Promise<unknown>;
 };
 
 const label = (token: VisibleToken) => token.text ?? `[${token.media?.kind.toLowerCase()}]`;
@@ -24,6 +26,11 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
   const { round } = game;
   const open = round.tokens.flatMap((t, i) => (t.outcome ? [] : [i]));
   const steps: string[] = [];
+  const step = (name: string, confidence?: number) => {
+    steps.push(name);
+    // Onlookers can do without one, so it never holds up the turn.
+    void fx.activity(name.replace(/\(.*/, ""), confidence).catch(() => {});
+  };
   let moved = false;
 
   // A rejected move goes back to the model as a result, so it can pick again.
@@ -43,7 +50,7 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
     description:
       "The question, its language, the choices to answer with (null means type the answer), the open entries to answer, and the entries answered so far with their answers",
   }).server(() => {
-    steps.push("read_card");
+    step("read_card");
     return {
       question: round.prompt,
       language: languageNames[round.language],
@@ -60,7 +67,7 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
     description:
       "Your round points and total, the other players' too, who has banked, and how far the match has to go",
   }).server(() => {
-    steps.push("check_scores");
+    step("check_scores");
     const seated = standings(game);
     const you = seated.find((p) => p.id === me);
     return {
@@ -81,7 +88,7 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
     description: "Point at an entry you are thinking about, so the table sees it. Optional",
     inputSchema: z.object({ index }),
   }).server(async (input) => {
-    steps.push(`consider(${input.index})`);
+    step(`consider(${input.index})`);
     await fx.highlight(input.index);
     return "ok";
   });
@@ -99,7 +106,10 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
       confidence: z.int().min(0).max(100).describe("How sure you are, 0 to 100"),
     }),
   }).server((input) => {
-    steps.push(`answer(${input.index}, ${JSON.stringify(input.answer)}, ${input.confidence})`);
+    step(
+      `answer(${input.index}, ${JSON.stringify(input.answer)}, ${input.confidence})`,
+      input.confidence,
+    );
     return play((g, now) => rules.answer(g, me, input.index, input.answer, now));
   });
 
@@ -108,7 +118,7 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
     description:
       "Your move: keep your round points and sit out the rest of this card. Ends your turn",
   }).server(() => {
-    steps.push("bank");
+    step("bank");
     return play((g, now) => rules.bank(g, me, now));
   });
 

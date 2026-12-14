@@ -41,6 +41,7 @@ const toolsFor = (game: Playing) =>
   buildTools(view(game) as Playing<VisibleToken>, "ann", {
     move: () => Promise.resolve(),
     highlight: () => Promise.resolve(),
+    activity: () => Promise.resolve(),
   });
 
 const run = (tool: { execute?: unknown }) =>

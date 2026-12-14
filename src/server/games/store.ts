@@ -23,10 +23,14 @@ const redis = new RedisClient(process.env.REDIS_URL);
 
 const gameKey = (code: string) => `game:${code}`;
 
-/** What a game's channel carries: its new state (null once deleted), or a highlight that isn't saved. */
+/** What a bot is doing on its turn: thinking, or the tool it calls, with its confidence in an answer. */
+export type Activity = { player: string; step: string; confidence?: number };
+
+/** What a game's channel carries: its new state (null once deleted), or news that isn't saved. */
 export type Message =
   | { code: string; version: number; state: Game | null }
-  | { code: string; highlight: { player: string; index: number | null } };
+  | { code: string; highlight: { player: string; index: number | null } }
+  | { code: string; activity: Activity };
 
 // Runs atomically inside Redis: writes only if the version is still the one read, so concurrent
 // actions can't overwrite each other. Expected version -1 means the game must not exist yet. The
@@ -107,6 +111,12 @@ export async function act(
 /** Tells everyone watching which entry a player is looking at, without saving it. */
 export async function highlight(code: string, player: string, index: number | null) {
   const message: Message = { code, highlight: { player, index } };
+  await redis.publish(CHANNEL, JSON.stringify(message));
+}
+
+/** Tells everyone watching what a bot is doing, without saving it. */
+export async function publishActivity(code: string, activity: Activity) {
+  const message: Message = { code, activity };
   await redis.publish(CHANNEL, JSON.stringify(message));
 }
 

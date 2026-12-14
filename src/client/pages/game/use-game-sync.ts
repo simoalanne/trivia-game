@@ -9,12 +9,14 @@ import { useLocale } from "../../messages.ts";
 type Snapshot = { game: GameView | null; me: string | null; now: number; version: number };
 type Patch = { id: number; apply: (game: GameView) => GameView; until: number };
 type Highlight = { player: string; index: number | null };
+export type Activity = { player: string; step: string; confidence?: number };
 
 let patchIds = 0;
 
 type StreamHandlers = {
   onSnapshot: (snapshot: Snapshot) => void;
   onHighlight: (highlight: Highlight) => void;
+  onActivity: (activity: Activity) => void;
   onNotSeated: () => void;
   onNotFound: () => void;
   onFailure: () => void;
@@ -23,6 +25,7 @@ type StreamHandlers = {
 function useStream(code: string, watching: boolean, handlers: StreamHandlers) {
   const receive = useEffectEvent((snapshot: Snapshot) => handlers.onSnapshot(snapshot));
   const highlighted = useEffectEvent((highlight: Highlight) => handlers.onHighlight(highlight));
+  const acted = useEffectEvent((activity: Activity) => handlers.onActivity(activity));
   const notSeated = useEffectEvent(() => handlers.onNotSeated());
   const notFound = useEffectEvent(() => handlers.onNotFound());
   const failed = useEffectEvent(() => handlers.onFailure());
@@ -38,6 +41,10 @@ function useStream(code: string, watching: boolean, handlers: StreamHandlers) {
           for await (const { data } of body) {
             if ("highlight" in data) {
               highlighted(data.highlight);
+              continue;
+            }
+            if ("activity" in data) {
+              acted(data.activity);
               continue;
             }
             receive(data);
@@ -85,6 +92,8 @@ export function useGameSync(
   const [unreachable, setUnreachable] = useState(false);
   const [offset, setOffset] = useState(0);
   const [highlight, setHighlight] = useState<Highlight | null>(null);
+  // Each bot's latest step, kept after its turn so its confidence stays on show until it plays again.
+  const [activities, setActivities] = useState<Record<string, Activity>>({});
 
   useStream(code, watching, {
     onSnapshot: (next) => {
@@ -98,6 +107,8 @@ export function useGameSync(
       if (!next.game) location.assign(`/${locale}`);
     },
     onHighlight: setHighlight,
+    onActivity: (activity) =>
+      setActivities((current) => ({ ...current, [activity.player]: activity })),
     onNotSeated,
     onNotFound: () => location.replace(`/${locale}?error=GAME_NOT_FOUND`),
     onFailure: () => setUnreachable(true),
@@ -137,6 +148,7 @@ export function useGameSync(
     opened,
     highlight: (index: number | null) => setHighlight({ player: server?.me ?? "", index }),
     me: server?.me ?? "",
+    activities,
     offset,
     unreachable,
     addPatch,

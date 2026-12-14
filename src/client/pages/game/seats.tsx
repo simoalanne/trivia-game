@@ -1,5 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { BotIcon, CheckIcon, CrownIcon, PlusIcon, UserXIcon } from "lucide-react";
+import {
+  BookOpenIcon,
+  BotIcon,
+  CheckIcon,
+  CrownIcon,
+  EllipsisIcon,
+  EyeIcon,
+  PlusIcon,
+  TrophyIcon,
+  UserXIcon,
+  type LucideIcon,
+} from "lucide-react";
 import type { CSSProperties, Ref } from "react";
 
 import { personas, type PersonaId } from "../../../shared/bots.ts";
@@ -10,6 +21,7 @@ import { Pawn, PersonaIcon, seatColor } from "../../components/pawn.tsx";
 import { useMessages } from "../../messages.ts";
 import { Countdown } from "./countdown.tsx";
 import { Stake } from "./stake.tsx";
+import type { Activity } from "./use-game-sync.ts";
 
 import styles from "./seats.module.css";
 
@@ -52,6 +64,37 @@ function PersonaPicker({
   );
 }
 
+const stepIcons: Record<string, LucideIcon> = {
+  thinking: EllipsisIcon,
+  read_card: BookOpenIcon,
+  check_scores: TrophyIcon,
+  consider: EyeIcon,
+};
+
+/** A bot's step on its turn, or how sure it was of the answer it gave last. */
+function BotActivity({ activity, turn }: { activity: Activity | undefined; turn: boolean }) {
+  const Icon = turn && activity ? stepIcons[activity.step] : undefined;
+  if (Icon) {
+    return (
+      <span className="absolute -right-1 -bottom-1 grid size-4 animate-pulse place-items-center rounded-full bg-board text-ink shadow-[0_0_0_2px_var(--color-table-deep)]">
+        <Icon size={10} strokeWidth={3} />
+      </span>
+    );
+  }
+  if (activity?.confidence === undefined) return null;
+  return (
+    <span
+      className="absolute inset-x-0.5 -bottom-1.5 h-1 overflow-hidden rounded-full bg-table-deep"
+      title={`${activity.confidence}%`}
+    >
+      <span
+        className="block h-full origin-left bg-token"
+        style={{ scale: `${activity.confidence / 100} 1` }}
+      />
+    </span>
+  );
+}
+
 const pillClass =
   "flex items-center gap-2 rounded-full border border-line bg-table-deep/60 py-1 pr-3 pl-1 text-sm font-semibold transition-[border-color] duration-300 group-data-active:border-(--seat) max-[720px]:pr-2.5";
 
@@ -60,6 +103,7 @@ export function Seats({
   me,
   offset,
   potRef,
+  activities,
   onKick,
   onAddBot,
   onReplace,
@@ -68,6 +112,7 @@ export function Seats({
   me: string;
   offset: number;
   potRef: (id: string) => Ref<HTMLSpanElement>;
+  activities: Record<string, Activity>;
   onKick: (id: string) => void;
   onAddBot: (persona: PersonaId) => void;
   onReplace: (id: string, persona: PersonaId) => void;
@@ -107,6 +152,7 @@ export function Seats({
                   <CrownIcon size={9} fill="currentColor" />
                 </span>
               )}
+              {p.bot && <BotActivity activity={activities[p.id]} turn={p.id === turn} />}
               {lobby && p.ready && (
                 <span className="absolute -right-1 -bottom-1 grid size-3.75 place-items-center rounded-full bg-right text-white shadow-[0_0_0_2px_var(--color-table-deep)]">
                   <CheckIcon size={9} strokeWidth={4} />

@@ -80,6 +80,10 @@ export async function stream(code: string, me: string | null, signal: AbortSigna
           yield sseEvent({ highlight: message.highlight });
           continue;
         }
+        if (message && "activity" in message) {
+          yield sseEvent({ activity: message.activity });
+          continue;
+        }
         const next = message ?? (await load(code)) ?? { state: null, version: version + 1 };
         if (next.version <= version) continue;
         version = next.version;

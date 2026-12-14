@@ -232,6 +232,7 @@ export function GamePage({
               me={me}
               offset={offset}
               potRef={(id) => anchors.ref(`pot:${id}`)}
+              activities={sync.activities}
               onKick={actions.kick}
               onAddBot={actions.addBot}
               onReplace={actions.replace}
