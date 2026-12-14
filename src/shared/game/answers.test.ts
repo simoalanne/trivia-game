@@ -24,3 +24,9 @@ test("one extra word before or after the answer still counts, but not an extra n
   expect(matches("1917", "1917 1918")).toBe(false);
   expect(matches("Neymar", "Neymarjr")).toBe(false);
 });
+
+// The bot prompt tells models to give the full name because of this asymmetry: keep them in step.
+test("an extra word is forgiven but a missing one is not", () => {
+  expect(matches("Beatles", "The Beatles")).toBe(true);
+  expect(matches("The Beatles", "Beatles")).toBe(false);
+});
