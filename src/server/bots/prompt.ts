@@ -33,4 +33,7 @@ export const system = (name: string, style: string, typed: Locale | null) =>
     .map((part) => String(part).trim())
     .join("\n\n");
 
-export const turn = (card: number, of: number) => `Your turn. Card ${card} of ${of}.`;
+// Without its stake in view, a model that admits it doesn't know an answer still guesses,
+// reasoning it has nothing to lose: the one thing that gets it to bank is knowing its points.
+export const turn = (card: number, of: number, points: number) =>
+  `Your turn. Card ${card} of ${of}. You hold ${points} round point${points === 1 ? "" : "s"} on this card.`;

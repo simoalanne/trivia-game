@@ -57,7 +57,12 @@ export async function playTurn(
       systemPrompts: [
         system(bot.name, persona.style, seen.round.choices ? null : seen.round.language),
       ],
-      messages: [{ role: "user", content: turn(game.roundNumber, game.queue.length) }],
+      messages: [
+        {
+          role: "user",
+          content: turn(game.roundNumber, game.queue.length, game.round.points[bot.id] ?? 0),
+        },
+      ],
       tools,
       toolChoice: "required",
       // Two moves in one reply then can't race: the second finds the turn gone.
