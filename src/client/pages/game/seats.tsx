@@ -5,7 +5,6 @@ import {
   CheckIcon,
   CrownIcon,
   EllipsisIcon,
-  EyeIcon,
   PlusIcon,
   TrophyIcon,
   UserXIcon,
@@ -68,7 +67,6 @@ const stepIcons: Record<string, LucideIcon> = {
   thinking: EllipsisIcon,
   read_card: BookOpenIcon,
   check_scores: TrophyIcon,
-  consider: EyeIcon,
 };
 
 /** A bot's step on its turn, or how sure it was of the answer it gave last. */

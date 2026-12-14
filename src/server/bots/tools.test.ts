@@ -40,7 +40,6 @@ const table = (openPlay: "MATCH" | "TYPE") => {
 const toolsFor = (game: Playing) =>
   buildTools(view(game) as Playing<VisibleToken>, "ann", {
     move: () => Promise.resolve(),
-    highlight: () => Promise.resolve(),
     activity: () => Promise.resolve(),
   });
 
@@ -58,7 +57,7 @@ describe("bot tools", () => {
 
   test("offer exactly the choices players see, or free text when they type", () => {
     const answerSchema = (game: Playing) => {
-      const tool = toolsFor(game).tools[3] as {
+      const tool = toolsFor(game).tools.find((t) => t.name === "answer") as {
         inputSchema: { safeParse: (v: unknown) => { success: boolean } };
       };
       const open = game.round.tokens.findIndex((t) => !t.outcome);

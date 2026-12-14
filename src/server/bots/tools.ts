@@ -10,8 +10,6 @@ import { languageNames } from "./prompt.ts";
 export type Effects = {
   /** Applies the bot's move, unless the turn has moved on. */
   move: (fn: (game: Game, now: number) => Game) => Promise<unknown>;
-  /** Shows the table which entry the bot is looking at. */
-  highlight: (index: number) => Promise<unknown>;
   /** Shows the table which tool the bot is using. */
   activity: (step: string, confidence?: number) => Promise<unknown>;
 };
@@ -86,16 +84,6 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
 
   const index = z.literal(open).describe("The index of an open entry");
 
-  const consider = toolDefinition({
-    name: "consider",
-    description: "Point at an entry you are thinking about, so the table sees it. Optional",
-    inputSchema: z.object({ index }),
-  }).server(async (input) => {
-    step(`consider(${input.index})`);
-    await fx.highlight(input.index);
-    return "ok";
-  });
-
   const given = round.choices
     ? z.enum(round.choices as [string, ...string[]]).describe("One of the card's choices")
     : z.string().trim().min(1).max(60).describe("In the card's language: see the typing rules");
@@ -126,7 +114,7 @@ export function buildTools(game: Playing<VisibleToken>, me: string, fx: Effects)
   });
 
   return {
-    tools: [readCard, checkScores, consider, answer, bank],
+    tools: [readCard, checkScores, answer, bank],
     moved: () => moved,
     steps,
   };

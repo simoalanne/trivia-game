@@ -4,7 +4,7 @@ import { personas, type PersonaId } from "../../shared/bots.ts";
 import * as rules from "../../shared/game/rules.ts";
 import type { Player, Playing } from "../../shared/game/state.ts";
 import { view, type VisibleToken } from "../../shared/game/view.ts";
-import { highlight, publishActivity } from "../games/store.ts";
+import { publishActivity } from "../games/store.ts";
 import { log } from "../log.ts";
 import { model } from "./model.ts";
 import { system, turn } from "./prompt.ts";
@@ -37,7 +37,6 @@ export async function playTurn(
   };
   const { tools, moved, steps } = buildTools(seen, bot.id, {
     move: paced,
-    highlight: (index) => highlight(code, bot.id, index),
     activity: (step, confidence) =>
       publishActivity(code, {
         player: bot.id,
