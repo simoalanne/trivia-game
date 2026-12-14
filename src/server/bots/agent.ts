@@ -66,7 +66,6 @@ export async function playTurn(
       toolChoice: "required",
       // Two moves in one reply then can't race: the second finds the turn gone.
       toolExecution: "sequential",
-      modelOptions: { temperature: persona.temperature },
       agentLoopStrategy: ({ iterationCount }) => !moved() && iterationCount < MAX_MODEL_TURNS,
     })) {
       chunks.push(chunk);

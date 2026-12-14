@@ -12,11 +12,11 @@ export function requireBots() {
 
 export const personasOffered = () => (process.env.BOT_BASE_URL ? personaIds : []);
 
-// Chat Completions, not the Responses API: it's what local servers (llama.cpp, LM Studio, Ollama's
-// /v1) speak, so moving from a local model to a hosted one is only a change of these variables.
+// The Responses API: OpenAI's reasoning models take tools only there, and llama.cpp speaks it too.
 // A local server with one model loaded ignores the model name and needs no key.
 export const model = () =>
   openaiCompatibleText(process.env.BOT_MODEL || "default", {
     baseURL: process.env.BOT_BASE_URL ?? "",
     apiKey: process.env.BOT_API_KEY || "local",
+    api: "responses",
   });
