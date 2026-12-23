@@ -14,7 +14,12 @@ const tools = createToolsFromRoutes({
 
 export const mcp = createMcpHandler(({ requestInfo }) => {
   const owner = isOwner(requestInfo?.headers.get("authorization"));
-  const server = new McpServer({ name: "trivia", version: "1.0.0" });
+  // Tools only change on deploy. Advertising listChanged makes clients hold a stream open, which
+  // keeps a Vercel function alive and billed for as long as they are connected.
+  const server = new McpServer(
+    { name: "trivia", version: "1.0.0" },
+    { capabilities: { tools: { listChanged: false } } },
+  );
   for (const { definition, call } of tools) {
     const { name, inputSchema, outputSchema, ...config } = definition;
     server.registerTool(
